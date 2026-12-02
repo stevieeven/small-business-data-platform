@@ -41,6 +41,8 @@ services:
       MB_DB_HOST: postgres
       MB_DB_USER: metabase_app_user
       MB_DB_PASS: "${METABASE_APP_PASSWORD:?Set METABASE_APP_PASSWORD in .env}"
+      MB_ENCRYPTION_SECRET_KEY: "${MB_ENCRYPTION_SECRET_KEY:?Set MB_ENCRYPTION_SECRET_KEY in .env}"
+      MB_SESSION_SECRET_KEY: "${MB_SESSION_SECRET_KEY:?Set MB_SESSION_SECRET_KEY in .env}"
     depends_on:
       postgres:
         condition: service_healthy
