@@ -73,17 +73,24 @@ Write-Host "Docker configuration is valid."
 # --------------------------------------------------
 
 Write-Host ""
-Write-Host "[3/6] Starting infrastructure..."
+Write-Host "[3/6] Checking deployed infrastructure..."
 
-# Preserve existing Metabase containers; upgrades are a separate maintenance operation.
-# Use the persistence overlay for new installations.
-docker compose -f (Join-Path $ProjectRoot "docker-compose.yml") -f (Join-Path $ProjectRoot "docker-compose.metabase-persistence.yml") up -d --no-recreate
+# Infrastructure deployment is deliberately separate from data refresh.
+# Never restart a legacy H2 container or recreate infrastructure from this runner.
+$MetabaseType = docker exec small_business_metabase printenv MB_DB_TYPE
+if ($LASTEXITCODE -ne 0 -or $MetabaseType -ne "postgres") {
+    throw "Deploy and validate PostgreSQL-backed Metabase first. See docs/metabase-persistence.md."
+}
+$PostgresRunning = docker inspect --format='{{.State.Running}}' small_business_postgres
+if ($LASTEXITCODE -ne 0 -or $PostgresRunning -ne "true") {
+    throw "Start the validated PostgreSQL infrastructure first."
+}
 
 if ($LASTEXITCODE -ne 0) {
     throw "Failed to start Docker infrastructure."
 }
 
-Write-Host "Infrastructure started successfully."
+Write-Host "Existing infrastructure verified."
 
 Write-Host "Waiting for PostgreSQL to become healthy..."
 
