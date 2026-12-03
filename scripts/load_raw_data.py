@@ -1,6 +1,5 @@
 from pathlib import Path
-import os
-from dotenv import load_dotenv
+from run_pipeline import database_config
 from sqlalchemy.engine import URL
 import pandas as pd
 from sqlalchemy import create_engine, text, inspect
@@ -19,15 +18,15 @@ RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 # ---------------------------------------------------------
 
 # Load local environment configuration
-load_dotenv(PROJECT_ROOT / ".env")
+config = database_config()
 
 DATABASE_URL = URL.create(
     drivername="postgresql+psycopg2",
-    username=os.environ["POSTGRES_USER"],
-    password=os.environ["POSTGRES_PASSWORD"],
-    host=os.getenv("POSTGRES_HOST", "localhost"),
-    port=int(os.getenv("POSTGRES_PORT", "5432")),
-    database=os.environ["POSTGRES_DB"]
+    username=config["POSTGRES_USER"],
+    password=config["POSTGRES_PASSWORD"],
+    host=config.get("POSTGRES_HOST", "localhost"),
+    port=int(config.get("POSTGRES_PORT", "5432")),
+    database=config["POSTGRES_DB"]
 )
 
 engine = create_engine(DATABASE_URL)
