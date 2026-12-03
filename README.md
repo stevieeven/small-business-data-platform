@@ -178,6 +178,7 @@ small-business-data-platform/
 ├── docker-compose.yml          # PostgreSQL and Metabase infrastructure
 ├── run_pipeline.ps1            # End-to-end pipeline runner
 └── README.md
+```
 
 ## Getting Started
 
@@ -202,60 +203,51 @@ cd small-business-data-platform
 python -m pip install -r requirements.txt
 ```
 
-### 3. Configure Environment Variables
+### 3. Configure local secrets
 
-Create a local `.env` file from the provided example:
+For a fresh installation only, copy `.env.example` to `.env`. Never overwrite
+an existing configuration. Set strong unique database passwords and independent
+persistent Metabase encryption and session keys. Use literal single-quoted
+values for passwords containing dollar signs. Keep secrets and backups outside
+version control; securely retain the encryption key for recovery.
+
+### 4. Deploy infrastructure (fresh installations only)
+
+Existing installations must follow the [migration and recovery guide](docs/metabase-persistence.md)
+before recreating any container.
 
 ```powershell
-Copy-Item .env.example .env
+docker compose config --quiet
+docker compose up -d postgres
 ```
 
-Update the values in `.env` if necessary.
-
-The `.env` file contains local database credentials and is intentionally
-excluded from version control.
-
-### 4. Run the Pipeline
-
-> **Existing installations:** Before changing container images or recreating Metabase,
-> follow the [Metabase backup and persistence guide](docs/metabase-persistence.md).
-> The pipeline preserves existing containers with `--no-recreate`; new security
-> settings require a separately validated maintenance cutover. Fresh installations
-> use a named volume for the Metabase application database.
-
-
-From the project root:
+Wait for PostgreSQL to become healthy, then run each command separately,
+stopping on any failure:
 
 ```powershell
+python scripts/provision_metabase.py
+docker compose up -d --no-deps metabase_app
+```
+
+PostgreSQL and Metabase publish ports on localhost only. Metabase stores its
+application metadata in the separate `metabase_app` database. Configure a local
+dbt profile for the project and business database using the environment variables
+passed by the pipeline. Do not point it at an application or recovery database.
+
+### 5. Run the pipeline
+
+```powershell
+.\run_pipeline.ps1 -Check
 .\run_pipeline.ps1
 ```
 
-The pipeline will:
+The check validates configuration and PostgreSQL health without refreshing data.
+The full run loads raw data, runs dbt seed and dbt build, and stops on stage
+failure. It does not start or recreate infrastructure. Open Metabase at
+http://localhost:3000 and configure the business data connection if needed.
 
-1. Load environment configuration
-2. Validate the Docker Compose configuration
-3. Start PostgreSQL and Metabase
-4. Load raw source data into PostgreSQL
-5. Build dbt models and run data quality tests
-6. Make the analytics models available to Metabase
-
-A successful run ends with:
-
-```text
-========================================
- SUCCESS
-========================================
- Raw data loaded
- dbt models built
- Data quality tests passed
- Analytics are ready in Metabase
-```
-
-### 5. Open Metabase
-
-After the pipeline completes, open Metabase at:
-
-`http://localhost:3000`
+The current pipeline still uses the configured PostgreSQL administrative role;
+dedicated ingestion, transformation and reporting roles are planned separately.
 
 ### 6. Generate dbt Documentation
 
