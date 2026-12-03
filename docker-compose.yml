@@ -26,12 +26,12 @@ services:
       retries: 10
       start_period: 5s
 
-  metabase:
+  metabase_app:
     image: metabase/metabase@sha256:1160b570cb11c107bce00e71293552df8a8363e01a32c2c7a048cee002dc8a73
     security_opt:
       - no-new-privileges:true
 
-    container_name: small_business_metabase
+    container_name: small_business_metabase_pg
     ports:
       - "127.0.0.1:3000:3000"
     environment:
